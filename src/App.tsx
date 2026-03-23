@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Search, 
   Wind, 
@@ -16,15 +16,36 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Navbar } from './components/Navbar';
 import { ParkCard } from './components/ParkCard';
 import { ParkDetail } from './components/ParkDetail';
-import { PARKS } from './constants';
 import { Park } from './types';
 
 export default function App() {
+  const [parks, setParks] = useState<Park[]>([]);
   const [selectedPark, setSelectedPark] = useState<Park | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState('All');
+  const [isLoading, setIsLoading] = useState(true);
 
-  const filteredParks = PARKS.filter(park => {
+  useEffect(() => {
+    fetch('/api/parks')
+      .then(res => res.json())
+      .then(data => {
+        // Ensure data is an array before setting state
+        if (Array.isArray(data)) {
+          setParks(data);
+        } else {
+          console.error("Received non-array data:", data);
+          setParks([]);
+        }
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error("Fetch error:", err);
+        setParks([]);
+        setIsLoading(false);
+      });
+  }, []);
+
+  const filteredParks = parks.filter(park => {
     const matchesSearch = park.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                          park.location.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesFilter = filter === 'All' || park.features.includes(filter);
@@ -119,13 +140,19 @@ export default function App() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <AnimatePresence mode="popLayout">
-              {filteredParks.map(park => (
-                <ParkCard 
-                  key={park.id} 
-                  park={park} 
-                  onClick={() => setSelectedPark(park)} 
-                />
-              ))}
+              {isLoading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-80 bg-stone-100 rounded-3xl animate-pulse" />
+                ))
+              ) : (
+                filteredParks.map(park => (
+                  <ParkCard 
+                    key={park.id} 
+                    park={park} 
+                    onClick={() => setSelectedPark(park)} 
+                  />
+                ))
+              )}
             </AnimatePresence>
           </div>
 
