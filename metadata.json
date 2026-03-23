@@ -1,0 +1,5 @@
+{
+  "name": "Parcly",
+  "description": "A modern platform for discovering, exploring, and managing urban parks and green spaces.",
+  "requestFramePermissions": ["geolocation"]
+}
